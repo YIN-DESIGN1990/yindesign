@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YIN DESIGN - สั่งปูนคิวเต็ม/คิวรอ</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --primary: #2c3e50; --accent: #e67e22; --blue: #2980b9; --success: #27ae60; }
+        body { font-family: 'Tahoma', sans-serif; background: #f0f3f5; margin: 0; padding: 10px; }
+        .app-container { max-width: 450px; margin: auto; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background: var(--primary); color: white; padding: 20px; text-align: center; border-bottom: 5px solid var(--accent); }
+        .content { padding: 20px; }
+        .input-group { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: var(--primary); font-size: 0.85em; }
+        input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; outline: none; }
+        input:focus { border-color: var(--blue); }
+        button { width: 100%; padding: 16px; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .btn-calc { background: var(--primary); color: white; }
+        .btn-download { background: var(--success); color: white; display: none; margin-top: 15px; }
+        
+        /* สรุปรายการ */
+        #result-card { margin-top: 20px; padding: 20px; border-radius: 15px; background: #fff; display: none; border: 2px solid #e1e8ed; }
+        .card-header { text-align: center; border-bottom: 2px solid var(--accent); margin-bottom: 15px; padding-bottom: 10px; font-weight: bold; color: var(--primary); }
+        .result-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f1f1; }
+        .highlight { color: var(--blue); font-weight: bold; font-size: 1.1em; }
+        .order-box { background: #fff8f0; border-left: 5px solid var(--accent); padding: 15px; margin: 15px 0; border-radius: 5px; }
+        .order-title { font-weight: bold; color: var(--accent); margin-bottom: 5px; display: block; }
+        .footer-brand { text-align: center; margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h2 style="margin:0;">YIN DESIGN</h2>
+        <small>ระบบวางแผนสั่งคอนกรีต (คิวเต็ม-คิวรอ)</small>
+    </div>
+
+    <div class="content">
+        <div style="display:flex; gap:10px;">
+            <div class="input-group" style="flex:1;">
+                <label>กว้าง (ม.):</label>
+                <input type="number" id="width" placeholder="0.00" step="0.1">
+            </div>
+            <div class="input-group" style="flex:1;">
+                <label>ยาว (ม.):</label>
+                <input type="number" id="length" placeholder="0.00" step="0.1">
+            </div>
+        </div>
+        <div class="input-group">
+            <label>หนา (ซม.):</label>
+            <input type="number" id="thickness" value="10">
+        </div>
+
+        <button class="btn-calc" onclick="calculate()">🚀 วางแผนการสั่งปูน</button>
+
+        <div id="result-card">
+            <div class="card-header">แผนงานเทพื้น - YIN DESIGN</div>
+            <div class="result-item">
+                <span>พื้นที่รวม:</span>
+                <span><span id="res-area" class="highlight">0</span> ตร.ม.</span>
+            </div>
+            <div class="result-item">
+                <span>ปริมาณคอนกรีตสุทธิ:</span>
+                <span><span id="res-net" class="highlight">0</span> คิว</span>
+            </div>
+            <div class="result-item">
+                <span>รวมเผื่อหน้างาน (5%):</span>
+                <span><span id="res-total" class="highlight" style="color:var(--accent);">0</span> คิว</span>
+            </div>
+
+            <div class="order-box">
+                <span class="order-title">📌 แนะนำการสั่งปูน (รถใหญ่ 5 คิว):</span>
+                <div id="order-detail" style="font-size: 0.95em; color: #333;"></div>
+            </div>
+
+            <div class="result-item">
+                <span>ทรายรองพื้น (5ซม.):</span>
+                <span><span id="res-sand" class="highlight">0</span> คิว</span>
+            </div>
+            
+            <div class="footer-brand">
+                <small style="color:#7f8c8d;">Designed by</small><br>
+                <strong>YIN DESIGN</strong>
+            </div>
+        </div>
+
+        <button id="downloadBtn" class="btn-download" onclick="saveImage()">📸 บันทึกรูปส่งเข้ากลุ่มหน้างาน</button>
+        <button onclick="location.href='index.html'" style="background:none; color:#7f8c8d; font-size: 12px; text-decoration: underline; margin-top:15px;">กลับหน้าหลัก Dashboard</button>
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        const w = parseFloat(document.getElementById('width').value);
+        const l = parseFloat(document.getElementById('length').value);
+        const t = parseFloat(document.getElementById('thickness').value);
+
+        if(!w || !l || !t) { alert('กรุณากรอกข้อมูลให้ครบถ้วน'); return; }
+
+        const area = w * l;
+        const netVolume = area * (t / 100);
+        const totalVolume = netVolume * 1.05; // เผื่อ 5%
+        
+        // คำนวณการสั่ง (สมมติรถโม่ใหญ่คันละ 5 คิว)
+        const truckSize = 5;
+        const fullTrucks = Math.floor(totalVolume / truckSize);
+        const pendingVolume = totalVolume % truckSize;
+
+        document.getElementById('res-area').innerText = area.toFixed(2);
+        document.getElementById('res-net').innerText = netVolume.toFixed(2);
+        document.getElementById('res-total').innerText = totalVolume.toFixed(2);
+        document.getElementById('res-sand').innerText = (area * 0.05).toFixed(2);
+
+        let orderTxt = "";
+        if (fullTrucks > 0) {
+            orderTxt += `1. สั่งคิวเต็ม: <strong>${fullTrucks} คัน</strong> (${fullTrucks * truckSize} คิว)<br>`;
+            orderTxt += `2. คิวรอสุดท้าย: <strong>ประมาณ ${pendingVolume.toFixed(2)} คิว</strong> (เช็กหน้างานอีกที)`;
+        } else {
+            orderTxt = `สั่งคิวรอ: <strong>${totalVolume.toFixed(2)} คิว</strong> (เช็กหน้างานก่อนคันสุดท้ายออก)`;
+        }
+        document.getElementById('order-detail').innerHTML = orderTxt;
+
+        document.getElementById('result-card').style.display = 'block';
+        document.getElementById('downloadBtn').style.display = 'block';
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function saveImage() {
+        const card = document.getElementById('result-card');
+        html2canvas(card).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'YINDESIGN-สั่งปูนคิวรอ.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    }
+</script>
+
+</body>
+</html>

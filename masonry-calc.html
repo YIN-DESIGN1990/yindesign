@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YIN DESIGN - เครื่องมือช่วยผู้รับเหมา</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --primary: #2c3e50; --accent: #d35400; --secondary: #2980b9; }
+        body { font-family: 'Tahoma', sans-serif; background: #f8f9fa; margin: 0; padding: 10px; }
+        .app-container { max-width: 450px; margin: auto; background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden; border: 1px solid #eee; }
+        .header { background: var(--primary); color: white; padding: 25px 20px; text-align: center; border-bottom: 5px solid var(--accent); }
+        .header h2 { margin: 0; letter-spacing: 1px; font-size: 24px; }
+        .header p { margin: 5px 0 0; opacity: 0.8; font-size: 13px; }
+        .content { padding: 25px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: bold; color: var(--primary); font-size: 0.9em; }
+        input, select { width: 100%; padding: 14px; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 16px; transition: 0.3s; }
+        input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 8px rgba(211, 84, 0, 0.2); }
+        button { width: 100%; padding: 16px; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .btn-calc { background: var(--primary); color: white; }
+        .btn-calc:hover { background: #1a252f; }
+        .btn-download { background: #27ae60; color: white; display: none; margin-top: 15px; }
+        
+        /* แผ่นสรุปรายการ YIN DESIGN Style */
+        #result-card { 
+            margin-top: 25px; padding: 25px; border-radius: 15px; 
+            background: #fff; display: none; border: 2px solid #f1f1f1;
+            position: relative; box-shadow: inset 0 0 10px rgba(0,0,0,0.02);
+        }
+        .card-header { text-align: center; border-bottom: 2px solid var(--accent); margin-bottom: 15px; padding-bottom: 10px; }
+        .card-header span { color: var(--primary); font-weight: bold; font-size: 1.2em; }
+        .result-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f9f9f9; }
+        .highlight-val { color: var(--accent); font-weight: bold; font-size: 1.15em; }
+        .unit { color: #95a5a6; font-size: 0.85em; margin-left: 4px; }
+        .footer-brand { text-align: center; margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee; }
+        .footer-brand strong { color: var(--primary); font-size: 1.1em; }
+        .note { font-size: 10px; color: #bdc3c7; text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h2>YIN DESIGN</h2>
+        <p>Smart Tools for Smart Contractors</p>
+    </div>
+
+    <div class="content">
+        <div class="input-group">
+            <label>เลือกประเภทวัสดุก่อ:</label>
+            <select id="brickType">
+                <option value="red_brick">อิฐมอญแดง (ก่อ 1/2 แผ่น)</option>
+                <option value="block_brick">อิฐบล็อก (7 ซม.)</option>
+                <option value="lightweight_brick">อิฐมวลเบา (7.5 ซม.)</option>
+            </select>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <div class="input-group" style="flex:1;">
+                <label>ความกว้าง (ม.):</label>
+                <input type="number" id="width" placeholder="0.00" step="0.1">
+            </div>
+            <div class="input-group" style="flex:1;">
+                <label>ความสูง (ม.):</label>
+                <input type="number" id="height" placeholder="0.00" step="0.1">
+            </div>
+        </div>
+
+        <button class="btn-calc" onclick="calculate()">🚀 เริ่มคำนวณปริมาณวัสดุ</button>
+
+        <div id="result-card">
+            <div class="card-header">
+                <span>ใบสรุปปริมาณวัสดุงานก่อ</span>
+            </div>
+            <div class="result-item">
+                <span>พื้นที่ผนังรวม:</span>
+                <span><span id="res-area" class="highlight-val">0</span> <span class="unit">ตร.ม.</span></span>
+            </div>
+            <div class="result-item">
+                <span>ชนิดวัสดุ:</span>
+                <span id="res-type" style="font-weight:bold; color: var(--secondary);"> - </span>
+            </div>
+            <div class="result-item">
+                <span>จำนวนอิฐ (+เผื่อ 5%):</span>
+                <span><span id="res-brick" class="highlight-val">0</span> <span class="unit">ก้อน</span></span>
+            </div>
+            <div class="result-item">
+                <span>ปูนที่ใช้:</span>
+                <span id="res-mortar-name" style="font-size:0.8em; color:#555; text-align:right;">-</span>
+            </div>
+            <div class="result-item" style="background:#fffcf9; padding:10px; border-radius:5px;">
+                <span>จำนวนปูนก่อ (50กก.):</span>
+                <span><span id="res-mortar-qty" class="highlight-val">0</span> <span class="unit">ถุง</span></span>
+            </div>
+            <div id="sand-row" class="result-item">
+                <span>ทรายหยาบ (ประมาณ):</span>
+                <span><span id="res-sand" class="highlight-val">0</span> <span class="unit">คิว</span></span>
+            </div>
+            
+            <div class="footer-brand">
+                <small style="color:#7f8c8d; display:block; margin-bottom:2px;">Designed by</small>
+                <strong>YIN DESIGN</strong>
+            </div>
+            <p class="note">* ข้อมูลนี้เป็นการคำนวณเบื้องต้นเพื่ออำนวยความสะดวกหน้างาน</p>
+        </div>
+
+        <button id="downloadBtn" class="btn-download" onclick="saveImage()">📸 บันทึกภาพส่งให้ทีมงาน</button>
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        const type = document.getElementById('brickType').value;
+        const w = parseFloat(document.getElementById('width').value);
+        const h = parseFloat(document.getElementById('height').value);
+
+        if(!w || !h) { alert('กรุณาระบุกว้างและสูงให้ถูกต้อง'); return; }
+
+        const area = w * h;
+        let brickCount = 0;
+        let mortarQty = 0;
+        let sandQty = 0;
+        let mortarName = "";
+        let showSand = true;
+
+        if(type === "red_brick") {
+            brickCount = area * 138;
+            mortarQty = area / 5; 
+            sandQty = area * 0.04;
+            mortarName = "ปูนซีเมนต์ผสม (ปูนเขียว)";
+        } else if(type === "block_brick") {
+            brickCount = area * 12.5;
+            mortarQty = area / 7;
+            sandQty = area * 0.02;
+            mortarName = "ปูนซีเมนต์ผสม (ปูนเขียว)";
+        } else if(type === "lightweight_brick") {
+            brickCount = area * 8.33;
+            mortarQty = area / 18; 
+            mortarName = "ปูนกาวก่ออิฐมวลเบา";
+            showSand = false;
+        }
+
+        document.getElementById('res-area').innerText = area.toFixed(2);
+        document.getElementById('res-type').innerText = document.getElementById('brickType').options[document.getElementById('brickType').selectedIndex].text;
+        document.getElementById('res-brick').innerText = Math.ceil(brickCount * 1.05);
+        document.getElementById('res-mortar-name').innerText = mortarName;
+        document.getElementById('res-mortar-qty').innerText = Math.ceil(mortarQty);
+        
+        const sandRow = document.getElementById('sand-row');
+        if(showSand) {
+            sandRow.style.display = 'flex';
+            document.getElementById('res-sand').innerText = sandQty.toFixed(2);
+        } else {
+            sandRow.style.display = 'none';
+        }
+
+        document.getElementById('result-card').style.display = 'block';
+        document.getElementById('downloadBtn').style.display = 'block';
+        
+        // เลื่อนหน้าจอลงมาที่ผลลัพธ์
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function saveImage() {
+        const card = document.getElementById('result-card');
+        html2canvas(card, { backgroundColor: "#ffffff" }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'YINDESIGN-สรุปวัสดุ.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    }
+</script>
+
+</body>
+</html>
